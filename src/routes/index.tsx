@@ -122,6 +122,8 @@ function Home() {
       {/* REPAIR PROCESS */}
       <RepairProcess />
 
+      {/* ARISE IN ACTION */}
+
       {/* INDUSTRIES */}
       <section className="relative overflow-hidden bg-[#081E2D]">
         <div className="pointer-events-none absolute inset-0" aria-hidden>
@@ -465,6 +467,7 @@ function NumbersSection() {
 function PremiumHeroCarousel() {
   const [activeBrand, setActiveBrand] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
   const touchStart = useRef<number | null>(null);
   const slideDuration = 2400;
 
@@ -486,6 +489,7 @@ function PremiumHeroCarousel() {
   const slide = heroSlides[0];
 
   return (
+    <>
     <section
       className="home-hero relative isolate overflow-hidden bg-[#04111f] outline-none"
       tabIndex={0}
@@ -614,8 +618,10 @@ function PremiumHeroCarousel() {
             >
               {slide.secondary.label}
             </Link>
-            <Link
-              to="/repair-process"
+            <button
+              type="button"
+              aria-label="Watch How We Work"
+              onClick={() => setVideoOpen(true)}
               className="inline-flex items-center gap-3 text-[14px] font-bold text-white transition duration-250 hover:text-[#18b9bb]"
             >
               <span className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full border border-white/28 bg-white/14 backdrop-blur">
@@ -624,7 +630,7 @@ function PremiumHeroCarousel() {
               <span className="leading-snug">
                 Watch How<br />We Work
               </span>
-            </Link>
+            </button>
           </div>
 
           {/* Supporting feature indicators */}
@@ -657,6 +663,73 @@ function PremiumHeroCarousel() {
 
       </div>
     </section>
+
+    {/* ── YouTube Video Modal ── */}
+    {videoOpen && <YouTubeModal onClose={() => setVideoOpen(false)} />}
+    </>
+  );
+}
+
+// ── YouTube Video Modal ──────────────────────────────────────────────────────
+const YT_VIDEO_ID = "mP2q6bUlejc";
+
+function YouTubeModal({ onClose }: { onClose: () => void }) {
+  // Close on ESC key
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", handler);
+    // Prevent body scroll while modal is open
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handler);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Arise Healthcare Solutions video"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 md:p-10"
+      style={{ background: "rgba(0,0,0,0.88)" }}
+      onClick={onClose}
+    >
+      {/* Backdrop blur layer */}
+      <div className="absolute inset-0 -z-10 backdrop-blur-sm" aria-hidden />
+
+      {/* Video container — clicking inside does NOT close modal */}
+      <div
+        className="relative w-full"
+        style={{ maxWidth: "1100px" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close button */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close video"
+          className="absolute -right-1 -top-10 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:-right-2 sm:-top-11"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+
+        {/* 16:9 iframe wrapper */}
+        <div className="relative w-full overflow-hidden rounded-2xl shadow-[0_32px_80px_rgba(0,0,0,0.7)]" style={{ paddingBottom: "56.25%" }}>
+          <iframe
+            className="absolute inset-0 h-full w-full"
+            src={`https://www.youtube-nocookie.com/embed/${YT_VIDEO_ID}?autoplay=1&rel=0&modestbranding=1`}
+            title="Watch Arise Healthcare Solutions"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        </div>
+      </div>
+    </div>
   );
 }
 
