@@ -46,7 +46,46 @@ function Shell() {
   const qc = useQueryClient();
   const auth = Route.useRouteContext();
   const [unread, setUnread] = useState(0);
+  const audioRef = useRef<AudioContext | null>(null);
   const lastPollRef = useRef<string>(new Date(Date.now() - 30000).toISOString());
+
+  useEffect(() => {
+    const unlock = () => {
+      try {
+        audioRef.current ??= new AudioContext();
+        void audioRef.current.resume().catch(() => {});
+      } catch {
+        // Notification popups still work when audio is unavailable.
+      }
+    };
+    document.addEventListener("pointerdown", unlock);
+    document.addEventListener("keydown", unlock);
+    return () => {
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+      void audioRef.current?.close().catch(() => {});
+      audioRef.current = null;
+    };
+  }, []);
+
+  function playNotificationSound() {
+    const audio = audioRef.current;
+    if (!audio || audio.state !== "running") return;
+    const start = audio.currentTime;
+    for (const [offset, frequency] of [[0, 660], [0.18, 880]]) {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0, start + offset);
+      gain.gain.linearRampToValueAtTime(0.15, start + offset + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + offset + 0.3);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start(start + offset);
+      oscillator.stop(start + offset + 0.31);
+      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+    }
+  }
 
   const navItems = useMemo(
     () => adminNavItems.filter(item => canAccessAdminItem(auth, item)),
@@ -97,6 +136,7 @@ function Shell() {
         const inserts = data.changes.filter(
           c => c.table_name === "notifications" && c.operation === "INSERT",
         );
+        let sounded = false;
         for (const change of inserts) {
           if (seenToasts.has(change.row_id)) continue;
           seenToasts.add(change.row_id);
@@ -105,6 +145,10 @@ function Shell() {
           const { data: notifs } = await apiGet<any[]>("/api/notifications");
           const notif = notifs?.find((n: any) => n.id === change.row_id);
           if (notif) {
+            if (!sounded) {
+              playNotificationSound();
+              sounded = true;
+            }
             toast.info(
               notif.related_table === "repair_requests"
                 ? "New Repair Request Received"
